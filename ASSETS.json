@@ -2,12 +2,12 @@
   "format_version": 1,
   "assets": [
     {
-      "file": "checkpoints/pvfm_3_9m_80k_q11.pt",
+      "file": "checkpoints/pvfm.pt",
       "bytes": 15661962,
       "sha256": "f4ea2d7209e351de902c552abc6a9c1443301206d5b0e0fd6ee491683a54366a"
     },
     {
-      "file": "checkpoints/pvfm_3_9m_australia_holdout_80k_q11.pt",
+      "file": "checkpoints/pvfm_holdout.pt",
       "bytes": 15669902,
       "sha256": "e3314e029da8bf43ca24ce7f3f9372544d2d99fdee0f2eca95d1a89397c64e3c"
     },

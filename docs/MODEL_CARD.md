@@ -101,9 +101,9 @@ and training-loss/gradient comparisons against the pre-cleanup exports.
 
 ## Checkpoint scope
 
-- `checkpoints/pvfm_3_9m_80k_q11.pt`: all-region pretraining, with the target
+- `checkpoints/pvfm.pt`: all-region pretraining, with the target
   Australian stations held out, not the entire region.
-- `checkpoints/pvfm_3_9m_australia_holdout_80k_q11.pt`: excludes all of Australia
+- `checkpoints/pvfm_holdout.pt`: excludes all of Australia
   from pretraining. Select `--model-profile australia_holdout` for the regional
   generalization evaluation.
 

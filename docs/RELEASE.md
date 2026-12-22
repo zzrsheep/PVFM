@@ -12,8 +12,8 @@ Use the portable entry points from the repository root.
 
 | Profile | File | Scope |
 |---|---|---|
-| `all_region` (default) | `checkpoints/pvfm_3_9m_80k_q11.pt` | Target stations excluded, other Australia sites included |
-| `australia_holdout` | `checkpoints/pvfm_3_9m_australia_holdout_80k_q11.pt` | All Australia sites excluded |
+| `all_region` (default) | `checkpoints/pvfm.pt` | Target stations excluded, other Australia sites included |
+| `australia_holdout` | `checkpoints/pvfm_holdout.pt` | All Australia sites excluded |
 
 All active tensors are identical to their respective final 80k Q11 models.
 Unused calendar and scalar-head tensors are omitted; see the model card.
@@ -25,22 +25,20 @@ legacy Q11 hourly AQL/CRPS values in `reference/australia_archived/`.
 
 ## Git versus assets
 
-The local directory includes the Australian raw train/val/test data
-and both checkpoints, but not prepared evaluation arrays. `.gitignore` excludes
-the weights, bulk raw data, binary arrays, runtime outputs and `dist/` from
-ordinary Git tracking. The prepared manifests and `SHA256SUMS.json` remain
-text metadata. A Git-only checkout is therefore NOT runnable until its
-matching assets are installed. No Hong Kong or UK demonstration data is included.
+Both PVFM inference checkpoints are tracked in Git. The local reproduction
+package also includes Australian raw train/val/test data. `.gitignore` excludes
+other top-level checkpoints, bulk raw data, prepared arrays, runtime outputs
+and `dist/`. A Git checkout includes the weights and frozen manifests; full-shot
+baseline training and full-package verification require the raw data assets.
+No Hong Kong or UK demonstration data is included.
 Frozen evaluation manifests describe optional replay arrays that are currently
 absent and are not listed as distributed assets in `ASSETS.json`.
 
-For distribution, choose a separately licensed release archive or Git LFS
-for these assets. This operation does not choose a remote, upload assets,
-add a blanket license, or publish checkpoints. Code, model, AEMO and weather
-attribution/permission terms must be confirmed before public release.
-The asset list (relative path, bytes, SHA256) is `ASSETS.json`; preserve paths
-when installing assets into a code checkout. Do not commit binary files
-with `git add -f` merely to bypass the ignore rules.
+The remaining bulk assets can be distributed via a separately licensed release
+archive or Git LFS. Code, model, AEMO and weather attribution/permission terms
+must be confirmed before public release. `ASSETS.json` inventories the inference
+weights and raw data (relative path, bytes, SHA256); preserve these paths when
+installing missing assets into a checkout.
 
 ## Verify after copying
 

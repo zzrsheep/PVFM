@@ -7,7 +7,8 @@ username, machine, home directory, or original research checkout.
 ## What is included
 
 - One PVFM architecture, with 3.9M / 15.3M / 45.0M configurations.
-- Two trained 3.9M checkpoints: all-region and Australia region-holdout.
+- Two trained 3.9M checkpoints: [PVFM](checkpoints/pvfm.pt) (all-region) and
+  [PVFM holdout](checkpoints/pvfm_holdout.pt) (Australia region-holdout).
 - Core training with masked Q11 loss, dynamic temporal-window sampling,
   Adam, WSD, AMP, DDP and strict resume checks.
 - Frozen evaluation-window manifests, reference scores, and one shared common-Q9 scorer.
@@ -34,11 +35,13 @@ python verify.py
 python -m pytest -q
 ```
 
-Large assets are excluded from ordinary Git by `.gitignore`; a code-only clone
-needs the matching asset bundle listed in `ASSETS.json`. `SHA256SUMS.json`
-verifies the listed distributed files, including code, raw data and weights;
-passing it does not imply optional evaluation arrays are present. Do not upload
-local output folders or private backup directories with the release.
+Both PVFM inference checkpoints are available directly in Git. Bulk raw data
+and prepared evaluation arrays are excluded from ordinary Git. Install the
+missing raw data listed in `ASSETS.json` before running full-package verification
+or full-shot baseline training. `SHA256SUMS.json` verifies the listed distributed
+files, including code, raw data and weights. Prepared evaluation arrays remain
+separate assets. Do not upload local output folders or private backup directories
+with the release.
 
 ## Evaluate PVFM
 

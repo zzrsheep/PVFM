@@ -56,7 +56,7 @@ def test_synthetic_checkpoint_forward_and_no_label_input(task):
         "site_features": torch.tensor([-30.0, 150.0, 0.0, 1.0, 10.0]).repeat(2, 1),
         "future_target": torch.rand(2, h, 1, generator=rng),
     }
-    model, cfg = load_model(ROOT / "checkpoints/pvfm_3_9m_80k_q11.pt")
+    model, cfg = load_model(ROOT / "checkpoints/pvfm.pt")
     with torch.inference_mode():
         q = model(**model_inputs(batch))[1]["quantiles"].numpy()
     assert q.shape == (2, h, 11)

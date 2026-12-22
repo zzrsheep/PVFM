@@ -12,6 +12,8 @@ _build/
 validation/runs/
 checkpoints/*.pt
 checkpoints/*.pth
+!checkpoints/pvfm.pt
+!checkpoints/pvfm_holdout.pt
 datasets/australia/
 datasets/australia_evaluation/*.npz
 datasets/australia_holdout_evaluation/*.npz
