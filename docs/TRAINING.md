@@ -1,11 +1,11 @@
 # Core training and supplied-data boundary
 
-This release contains the **real production sampler** and materializer, not a
-uniform-window demo replacement. The original prepared pretraining corpus is
-excluded from the release. Without that corpus a reader can load the supplied
-weights and run synthetic training, but cannot retrain the reported pretrained
-model from the bundled unseen target stations. Frozen-array inference requires
-the separately supplied replay assets described in AUSTRALIA_DATA.md.
+The training implementation, production sampler and materializer are provided
+for inspection of the PVFM method. The release's experimental reproduction
+scope is checkpoint inference and downstream evaluation on the Australian
+unseen stations. The original pretraining corpus and raw-to-binary preparation
+pipeline are outside that scope. The training examples below describe how the
+implementation can be exercised with synthetic or compatible external data.
 
 ## Sampling (formal all-region PVFM-3.9M-80k)
 
@@ -91,10 +91,47 @@ instantiate the other architectures. Their full-corpus 80k runs were not
 repeated while assembling this package. GPU memory feasibility is not
 asserted by the CPU smoke test.
 
+## Multi-resolution data interface
+
+The two original pretraining sources share one model input contract:
+
+| Field | Preprocessing |
+|---|---|
+| PV | Native 1h or 15min measurements divided by the station capacity |
+| Weather | Six variables in the same order and units as the [CSV interface](../examples/README.md#inputs-and-preprocessing) |
+| Weather scaling | Station-level statistics fitted on the training/reference period, independently for historical weather and NWP |
+| Missing data | Zero-filled numeric arrays paired with observation masks |
+| Time features | `[minute, hour, weekday, day, day_of_year]` |
+
+The original hourly binary cache stores four calendar features, omitting
+minute. Native 15-minute data stores five. The canonical training schema
+`minute_hour_weekday_day_dayofyear_v1` inserts the normalized minute-zero
+value (`-0.5`) at the front of hourly rows during loading/collation. Existing
+cache files remain usable. The common feature order matters for solar
+geometry computation. See `pvfm/data/multires_cache.py` and
+`pvfm/data/window_shapes.py`.
+
+For the original 15-minute pretraining cache, each native PV timestamp was
+mapped to the hour beginning at that timestamp rounded down. The standardized
+weather and its mask were copied from the matching hourly record to all four
+quarter-hour steps. Missing hours stayed masked; PV measurements and their
+original observation masks remained at native resolution. This was performed
+when constructing the prepared cache. A new compatible training cache must
+already contain weather aligned to the target time grid.
+
+For prediction from CSVs, `pvfm/inference.py` implements the canonical time
+features, capacity normalization, scaling, masks and model input construction;
+`align_hourly_weather` provides the hourly-to-quarter-hour mapping. See the
+[prediction examples](../examples/README.md#15-minute-pv-with-hourly-weather).
+For the paper's evaluation, `australia.py` reconstructs the role-specific
+inputs directly from the station CSVs and fixed origins documented in
+[AUSTRALIA_DATA.md](AUSTRALIA_DATA.md).
+
 ## What can be reproduced without pretraining data?
 
 - Exact model architecture / original trained PVFM-3.9M tensors.
-- All exported inputs and predictions for the five test tasks.
+- Inference and scoring for the five test tasks using the Australian station
+  CSV bundle and frozen forecast origins.
 - Common-Q9 metrics and aggregation, including regression references.
 - Forward/backward, synthetic interruption/resume, original sampler tests.
 

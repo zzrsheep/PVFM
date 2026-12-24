@@ -1,4 +1,4 @@
-"""Australia evaluation entry point; requires separately supplied prepared arrays."""
+"""Australia evaluation entry point using station CSVs and frozen origins."""
 
 from evaluate_australia import main
 

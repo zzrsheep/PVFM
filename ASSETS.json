@@ -1222,6 +1222,7 @@
       "sha256": "0c81e56fccc8faa56d0ca9f98e344b3c0c540fb63fbdb6e0ef2a710ca1117cd3"
     }
   ],
-  "total_bytes": 634042362,
-  "note": "Included locally, excluded from normal Git tracking; no hosted download URL configured."
+  "total_bytes": 574755784,
+  "australia_csv_archive": "https://github.com/zzrsheep/PVFM/releases/download/australia-data-v1/pvfm-australia-11-stations-v1.tar.gz",
+  "note": "The two checkpoints are tracked in Git. The Australian station files are distributed in the release archive at the paths listed here."
 }

@@ -35,14 +35,19 @@ def test_baseline_catalog_complete_models_portable_paths():
                 assert not v.startswith("/"), v
                 if v.startswith("{PACKAGE}/"):
                     p = (ROOT / v.removeprefix("{PACKAGE}/")).resolve()
-                    assert p.is_relative_to(ROOT) and p.exists(), p
+                    assert p.is_relative_to(ROOT), p
+                    if (
+                        not p.is_relative_to(ROOT / "datasets" / "australia")
+                        or (ROOT / "datasets" / "australia").exists()
+                    ):
+                        assert p.exists(), p
         if d.get("reference_eval_origins"):
             assert (ROOT / d["reference_eval_origins"]).is_file()
 
 
 @pytest.mark.parametrize("task", TASKS)
 def test_australia_windows_targets_and_no_model_label_input(
-    task, prepared_evaluation_assets
+    task, raw_data_assets
 ):
     rows = records("pvfm", task)
     assert len(rows) == 11
@@ -78,7 +83,7 @@ def test_australia_windows_targets_and_no_model_label_input(
 
 
 @pytest.mark.parametrize("task", TASKS)
-def test_external_direct_adapters_ignore_future_pv(task, prepared_evaluation_assets):
+def test_external_direct_adapters_ignore_future_pv(task, raw_data_assets):
     sys.path.insert(0, str(ROOT / "baselines/external/runtime"))
     from foundation.tsfm_zero_shot.chronos2_covariate import build_chronos2_input
     from foundation.tsfm_zero_shot.citras_fm_covariate import build_citras_input

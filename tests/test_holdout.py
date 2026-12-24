@@ -3,10 +3,13 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
+import torch
 
 from australia import records, load, model_batch
 from evaluate_australia import evaluation_profile
+from pvfm.metrics import METRICS, station_metrics
 from pvfm.runtime import load_model, model_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,7 +34,7 @@ def test_holdout_checkpoint_identity_and_scope():
 
 
 @pytest.mark.parametrize("task", TASKS)
-def test_holdout_frozen_manifest_and_model_inputs(task, prepared_evaluation_assets):
+def test_holdout_frozen_manifest_and_model_inputs(task, raw_data_assets):
     rows = records(
         "pvfm", task, manifest=evaluation_profile("australia_holdout")["manifest"]
     )
@@ -39,9 +42,10 @@ def test_holdout_frozen_manifest_and_model_inputs(task, prepared_evaluation_asse
     assert {r["station_dir"] for r in rows} == set(
         json.loads((ROOT / "baselines/australia_stations.json").read_text())
     )
+    shared = {r["station_dir"]: r for r in records("pvfm", task)}
     for row in rows:
-        path = ROOT / row["file"]
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+        assert row["file"] == shared[row["station_dir"]]["file"]
+        assert row["sha256"] == shared[row["station_dir"]]["sha256"]
         a = load(row)
         cuts = a["cutoffs"]
         assert len(cuts) == row["windows"]
@@ -51,3 +55,29 @@ def test_holdout_frozen_manifest_and_model_inputs(task, prepared_evaluation_asse
         assert inputs["past_target"].shape == (2, row["C"], 1)
         assert inputs["future_covariates"].shape == (2, row["H"], 6)
         assert np.isfinite(inputs["past_target"].numpy()).all()
+
+
+def test_csv_holdout_matches_archived_station_scores(raw_data_assets):
+    row = records("pvfm", "1h_C24_H6", "Bannerton")[0]
+    arrays = load(row)
+    model, _ = load_model(ROOT / evaluation_profile("australia_holdout")["checkpoint"])
+    torch.set_num_threads(2)
+    predictions = []
+    with torch.inference_mode():
+        for start in range(0, row["windows"], 32):
+            indices = np.arange(start, min(start + 32, row["windows"]))
+            batch = model_batch(row, arrays, indices)
+            predictions.append(model(**model_inputs(batch))[1]["quantiles"].numpy())
+    targets = arrays["cutoffs"][:, None] + np.arange(row["H"])
+    metrics = station_metrics(
+        np.concatenate(predictions), arrays["target"][targets],
+        arrays["target_mask"][targets], model.probabilistic_quantiles,
+    )
+    reference = pd.read_csv(ROOT / "reference/australia_holdout/common_q9_station_metrics.csv")
+    expected = reference.loc[
+        (reference.task == row["task"]) & (reference.station_dir == row["station_dir"])
+    ].iloc[0]
+    np.testing.assert_allclose(
+        [metrics[name] for name in METRICS], expected[list(METRICS)].to_numpy(dtype=float),
+        rtol=0, atol=2e-6,
+    )

@@ -13,7 +13,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE / "runtime"), str(ROOT)]
-from australia import records, load, item, require_prepared_arrays
+from australia import records, load, item, require_raw_assets
 from pvfm.metrics import EVAL_LEVELS, station_metrics, station_equal
 
 
@@ -219,7 +219,7 @@ def main():
     if not selected:
         p.error("No matching windows")
     try:
-        require_prepared_arrays(selected)
+        require_raw_assets(selected)
     except FileNotFoundError as error:
         p.error(str(error))
     out = a.output.resolve()
@@ -232,6 +232,7 @@ def main():
             {
                 **vars(a),
                 "checkpoint": str(checkpoint),
+                "input_source": "station_csv_frozen_origins",
                 "quantiles": EVAL_LEVELS.tolist(),
                 "station_equal": True,
                 "partial_smoke": bool(a.limit_windows),

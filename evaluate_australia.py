@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from australia import records, load, model_batch, require_prepared_arrays
+from australia import records, load, model_batch, require_raw_assets
 from pvfm.runtime import load_model, model_inputs, safe_output
 from pvfm.metrics import station_metrics, station_equal
 
@@ -45,7 +45,7 @@ def main():
     if not selected:
         p.error("No matching test contracts")
     try:
-        require_prepared_arrays(selected)
+        require_raw_assets(selected)
     except FileNotFoundError as error:
         p.error(str(error))
     checkpoint = ROOT / profile["checkpoint"]
@@ -107,6 +107,7 @@ def main():
         json.dumps(
             dict(
                 common_q9=True,
+                input_source="station_csv_frozen_origins",
                 model_profile=args.model_profile,
                 checkpoint=profile["checkpoint"],
                 checkpoint_sha256=checkpoint_sha256,

@@ -28,33 +28,36 @@ legacy Q11 hourly AQL/CRPS values in `reference/australia_archived/`.
 Both PVFM inference checkpoints are tracked in Git. The local reproduction
 package also includes Australian raw train/val/test data. `.gitignore` excludes
 other top-level checkpoints, bulk raw data, prepared arrays, runtime outputs
-and `dist/`. A Git checkout includes the weights and frozen manifests; full-shot
+and `dist/`. A Git checkout includes the weights, a small prediction example
+and frozen manifests; full-shot
 baseline training and full-package verification require the raw data assets.
-No Hong Kong or UK demonstration data is included.
-Frozen evaluation manifests describe optional replay arrays that are currently
-absent and are not listed as distributed assets in `ASSETS.json`.
+No Hong Kong or UK demonstration data is included. The frozen evaluation
+manifests also preserve the former array filenames and hashes for provenance.
+The station CSVs suffice to reconstruct the evaluation inputs in memory.
 
-The remaining bulk assets can be distributed via a separately licensed release
-archive or Git LFS. Code, model, AEMO and weather attribution/permission terms
-must be confirmed before public release. `ASSETS.json` inventories the inference
-weights and raw data (relative path, bytes, SHA256); preserve these paths when
-installing missing assets into a checkout.
+The [Australian data release](https://github.com/zzrsheep/PVFM/releases/tag/australia-data-v1)
+contains the station CSVs, metadata and data attribution. Extract the archive
+from the repository root following the [download instructions](../README.md#31-download-and-verify-the-benchmark-data).
+`ASSETS.json` records the relative paths, sizes and SHA256 checksums of the
+weights and station files.
 
 ## Verify after copying
 
 From the directory containing this README and `verify.py`:
 
 ```bash
-python verify.py
+python verify.py --allow-missing-assets
+python examples/predict.py
 python -m pytest tests -q -p no:cacheprovider --basetemp outputs/test_tmp
 python evaluate_australia.py --model-profile australia_holdout \
   --station Bannerton --limit-windows 2 --output outputs/holdout_smoke
 ```
 
-The evaluation smoke command requires the separate prepared arrays; without
-them it fails explicitly without loading weights. Data-dependent tests report
-skips when the entire prepared-array set is absent, not successful replay.
-With those assets present, the smoke command runs all five tasks on CPU.
+Use `python verify.py` without flags to require the entire raw data bundle.
+The evaluation smoke command requires the Australian CSV bundle, as do the
+data-dependent tests. With those assets present, the smoke command runs all
+five tasks on CPU. The loader reads the original forecast-origin manifests
+and reconstructs the model inputs without a separate NPZ download.
 For complete scores remove
 the station/window limits; use `--device cuda` if available. Test/output
 directories must be new. No evaluation command initiates training.

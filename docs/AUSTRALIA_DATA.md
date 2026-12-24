@@ -6,12 +6,13 @@ needed to construct **train / validation / test** splits. It does not include
 the 746-station PVFM pretraining corpus. The exported cohort was checked to
 have zero intersection with that pretraining manifest.
 
-**Current distribution:** raw station CSVs and metadata remain included.
-Prepared evaluation NPZ arrays are not included; only their frozen manifests
-and hourly origin lists remain. Thus full-shot baseline training can read its
-raw inputs, but PVFM and external-TSFM frozen-array evaluation requires separate
-replay assets. The evaluator stops explicitly before model loading when these
-assets are absent. No replacement preprocessing is silently applied.
+The station CSVs and metadata are available in the
+[Australian data release](https://github.com/zzrsheep/PVFM/releases/tag/australia-data-v1).
+Follow the [download and verification steps](../README.md#31-download-and-verify-the-benchmark-data)
+to install the bundle. A small [Bannerton prediction example](../examples/README.md)
+is included in Git. The same station CSV bundle supplies full-shot baseline training, PVFM
+evaluation and external-TSFM evaluation. The evaluation loader reconstructs
+the inputs in memory using the original forecast origins and scaling rules.
 
 The station list is `baselines/australia_stations.json`: Bannerton, Bomen,
 Columboola, Gannawarra, Haughton Stage 1, Karadoc, Mugga Lane, Stubbo 1,
@@ -19,6 +20,10 @@ Wemen, Wollar, and Woolooga. Do not interpret these as a random sample of all
 Australian PV stations or as a newly designed benchmark.
 
 ## Data lineage and redistribution
+
+See [data licence, citations and preprocessing](../datasets/DATA_LICENSE.md)
+for the source-specific permissions and attribution applicable to both the
+full Australian dataset and the example.
 
 PV measurements were obtained from public **Australian Energy Market
 Operator (AEMO) NEM** dispatch/SCADA data. Retain AEMO attribution and the
@@ -38,17 +43,16 @@ For example, Bannerton records use AEMO dispatch/SCADA material, a station
 capacity entry and hourly-to-native weather processing; other stations' exact
 date ranges and metadata are kept separately rather than assumed identical.
 
-## Two representations
+## Data and evaluation manifests
 
 - `datasets/australia/<version>/<station>/`: station-level CSVs and metadata
   for the original full-shot loader. Different version folders preserve
   genuine differences in time-axis padding/weather files; they do not
   represent additional physical stations. Each job points to its own version.
-- `datasets/australia_evaluation/`: retained frozen manifests and hourly test
-  cutoff lists. `manifest.json` records the expected optional prepared-array
-  hashes, station, C/H, weather columns, role, and window count. The referenced
-  NPZ files are not shipped. The prepared-array descriptions below specify the
-  archived replay contract, not the present files in the distribution.
+- `datasets/australia_evaluation/` and `baselines/eval_windows/`: frozen
+  evaluation manifests and test cutoff lists. `manifest.json` records station,
+  C/H, weather columns, role and window count. Former NPZ filenames and hashes
+  are retained as provenance for the archived input contract.
 
 Raw CSV time series contain all splits. Only the original loader's train
 partition is used for training/scaler fitting; validation selects checkpoints
@@ -57,13 +61,19 @@ flags remain in the copied job/parser. This package does not relabel dropped
 pretraining stations as zero-shot stations, re-sample test origins, or
 interpolate missing PV to manufacture additional windows.
 
-Prepared arrays contain test labels as well as inputs, because metrics need
+The in-memory station arrays contain test labels as well as inputs, because metrics need
 labels. `model_inputs()` excludes `future_target`; external adapters follow
 the same separation. Missingness is represented by masks (and NaNs in raw
 native time-axis-padded files). Preserve these, capacity-factor scaling, and
 the original per-station scaler treatment.
 
 ## Five tasks and contracts
+
+The five tasks form the Australian subset of the regional forecasting
+comparison: station-specific full-shot baselines, pretrained external TSFMs,
+and zero-shot PVFM predictions on the unseen target stations. The regional
+holdout checkpoint additionally excludes the entire Australian region during
+pretraining.
 
 | Manifest task | C/H in data points | C → H in hours |
 |---|---|---|
@@ -77,18 +87,35 @@ No 15min 96h→24h task is included. The prepared `pvfm` role preserves the
 released PVFM-3.9M checkpoint's hourly full-shot-origin-aligned cache inputs and
 native-15min verified replay inputs. The `fullshot` role preserves verified
 per-station full-shot prepared arrays for the external-model runner. The
-hourly weather normalization can differ between roles; they are explicitly
-named, not silently treated as interchangeable.
+hourly weather normalization differs slightly between roles because the
+original PVFM cache standardized float32 data while full-shot processing
+standardized float64 data before casting to float32.
+
+### Reconstructing the evaluation inputs
+
+`australia.py` selects the archived station CSV version for each task. It
+aligns weather to the PV timestamps, divides kW by the station capacity,
+fits separate historical and NWP weather scalers on the first 70% of the
+station's time axis, and constructs the calendar and site features. The
+fixed UTC offset is derived from the station's timezone at its first PV
+timestamp, matching the original station cache. It then selects the exact
+forecast origins from the supplied CSV manifests and checks window counts,
+time continuity and observed data coverage. Native 15-minute tasks use the
+already aligned weather CSVs and the verified full-shot scaling convention.
+The original hourly full-shot role retains its test-partition slicing.
+
+The CSV reconstruction was checked against the original hourly cache and
+verified full-shot replay for all 110 role/station/task contracts. Power
+labels, cutoffs, calendar features, site features and consumed masks match;
+the largest absolute difference in a weather value was 1.5e-8. See
+[input parity report](../verification/australia_csv_parity.json).
 
 The Australia hold-out profile is separately bound in
 `configs/evaluation_profiles.json`. Its manifest is
 `datasets/australia_holdout_evaluation/manifest.json`. All 55 station/task
-array sets were checked against the original hourly hold-out loader and
-the native-15min full-shot replay. They happen to be identical to the
-existing PVFM prepared arrays and are referenced without duplication;
-this was verified, not assumed from the model architecture. The checkpoint
-differs and is strictly bound by SHA256. The old native cache-only
-evaluation is NOT used for the two 15-minute tasks.
+input sets were checked against the original hourly hold-out loader and the
+native-15min full-shot replay. Both checkpoints use the verified shared PVFM
+input contract. The holdout checkpoint is separately bound by SHA256.
 
 The current main paper's 15min/4h common-68 cohort contains only four of these
 Australian sites. This package's **11-site regional** average must not be
@@ -100,9 +127,9 @@ canonical evaluation C/H does not retroactively change those architectures.
 
 You can train the included full-shot baselines from scratch on these 11
 targets and score their predictions in capacity-factor units on common Q9.
-Running the released PVFM checkpoint through the frozen evaluation protocol
-requires the separate prepared arrays. All six external TSFM adapters are
-included but require both those arrays and upstream packages/weights.
+The released PVFM checkpoints can be evaluated using the same station CSVs.
+All six external TSFM adapters use those CSVs too and require their upstream
+packages and weights.
 
 Four complete baseline groups (11 Australian sites each, seed 2021) were
 retrained after packaging: three match all five station metrics exactly;

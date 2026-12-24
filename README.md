@@ -1,55 +1,114 @@
-# PVFM reproduction package
+# PVFM: A foundation model for photovoltaic power forecasting
 
-Anonymous code and inference weights for probabilistic photovoltaic forecasting.
-Run every command below from this repository's root; none requires a particular
-username, machine, home directory, or original research checkout.
+PVFM is a pretrained model for probabilistic photovoltaic power forecasting
+with historical PV measurements, historical weather and numerical weather
+prediction (NWP). It supports hourly and 15-minute series, variable history
+and forecast lengths, and zero-shot inference at unseen stations.
 
-## What is included
+- [Quick start](#1-quick-start) — run a forecast with the supplied example.
+- [Use your own data](#2-use-your-own-data) — forecast at a new PV station.
+- [Reproduce experiments](#3-reproduce-experiments) — evaluate the pretrained
+  weights and reproduce the Australian baseline experiments.
 
-- One PVFM architecture, with 3.9M / 15.3M / 45.0M configurations.
-- Two trained 3.9M checkpoints: [PVFM](checkpoints/pvfm.pt) (all-region) and
-  [PVFM holdout](checkpoints/pvfm_holdout.pt) (Australia region-holdout).
-- Core training with masked Q11 loss, dynamic temporal-window sampling,
-  Adam, WSD, AMP, DDP and strict resume checks.
-- Frozen evaluation-window manifests, reference scores, and one shared common-Q9 scorer.
-- Eleven Australian target stations with their own train/validation/test PV
-  and weather data for full-shot baseline training. No PVFM pretraining corpus.
-- All 16 full-shot baseline variants and six external-TSFM adapters.
+## 1. Quick start
 
-The package supports baseline retraining on the included target stations.
-Prepared evaluation NPZ arrays are not included: checkpoint and external-TSFM
-evaluation require those separate replay assets. No Hong Kong/UK demonstration
-data is included. It **cannot regenerate the pretrained checkpoint
-from scratch without the omitted pretraining corpus**. Synthetic training is
-a functionality test, not an accuracy experiment.
-
-## Setup
-
-Use Python 3.11 and install a suitable PyTorch wheel (the original environment
-used PyTorch 2.6.0). Then:
+With Python 3.11:
 
 ```bash
+git clone https://github.com/zzrsheep/PVFM.git
+cd PVFM
 python -m pip install -r requirements.txt
-python -m pip install -r requirements-test.txt
-python verify.py
-python -m pytest -q
+python examples/predict.py --output outputs/forecast
 ```
 
-Both PVFM inference checkpoints are available directly in Git. Bulk raw data
-and prepared evaluation arrays are excluded from ordinary Git. Install the
-missing raw data listed in `ASSETS.json` before running full-package verification
-or full-shot baseline training. `SHA256SUMS.json` verifies the listed distributed
-files, including code, raw data and weights. Prepared evaluation arrays remain
-separate assets. Do not upload local output folders or private backup directories
-with the release.
+The example runs the pretrained checkpoint on CPU using three days of
+historical PV and weather and one day of future weather from Bannerton
+Solar Park, Australia. It prints eleven forecast quantiles per hour and saves
+`outputs/forecast/forecast.csv`. Use `q50` for the median forecast.
+The example data and weights are included in the checkout.
 
-## Evaluate PVFM
+![PVFM example forecast on Bannerton Solar Park](examples/bannerton/forecast.svg)
 
-The commands below require the prepared arrays referenced by the frozen
-Australian manifests. These arrays have been removed from the distribution.
-Without them the commands stop before loading a model or creating outputs;
-they do not reconstruct approximate inputs from raw CSVs. See
-[data availability](docs/AUSTRALIA_DATA.md).
+The two supplied 3.9M checkpoints can be used from the same inference API.
+
+| Checkpoint | Pretraining scope |
+|---|---|
+| [pvfm.pt](checkpoints/pvfm.pt) | All-region pretraining, excluding the unseen target stations |
+| [pvfm_holdout.pt](checkpoints/pvfm_holdout.pt) | Pretraining with the entire Australian region held out |
+
+Select the second checkpoint with `--checkpoint checkpoints/pvfm_holdout.pt`,
+or a GPU with `--device cuda`. All commands below run from the repository root.
+
+## 2. Use your own data
+
+Prepare three files using the Bannerton templates:
+
+| File | Contents |
+|---|---|
+| [history.csv](examples/bannerton/history.csv) | Timestamp, observed PV power and six historical weather variables |
+| [future.csv](examples/bannerton/future.csv) | Timestamp and the same six variables from NWP |
+| [site.json](examples/bannerton/site.json) | Coordinates, capacity, UTC offset, resolution and weather scaling statistics |
+
+```bash
+python examples/predict.py --history my_history.csv --future my_nwp.csv \
+  --site my_site.json --output outputs/my_forecast
+```
+
+The CSV adapter converts PV power to capacity factor, standardizes historical
+weather and NWP independently, builds missing-value masks, and constructs the
+five time features and site/window features expected by PVFM. Input timestamps
+use one consecutive grid on a fixed-offset local clock, at 1h or 15min cadence.
+For 15-minute PV with hourly weather, the supplied `align_hourly_weather` helper
+maps each hourly record to its four quarter-hour timestamps, preserving missing
+hours. Use native-resolution PV measurements.
+
+See [input format, weather alignment and Python API](examples/README.md) for
+column names, units, scaler construction and an example using your own files.
+This workflow uses the released weights for zero-shot inference.
+
+## 3. Reproduce experiments
+
+The reproduction scope is downstream forecasting using the supplied PVFM
+weights, and the corresponding Australian baseline experiments. The benchmark
+covers 11 unseen PV stations, five forecast tasks, both released checkpoints,
+16 full-shot baseline variants and six external TSFM adapters. The original
+PVFM pretraining corpus is outside the scope of this release.
+
+| Asset | Availability |
+|---|---|
+| PVFM code, two weights, Bannerton example | Included in the checkout |
+| Baseline code and 2,500 archived job configurations | Included in the checkout |
+| Frozen window manifests and reference metric tables | Included in the checkout |
+| Australian station-level CSVs and metadata | [Download from GitHub Releases](https://github.com/zzrsheep/PVFM/releases/tag/australia-data-v1) |
+| External TSFM weights and model-specific environments | Obtain from their original providers |
+
+The evaluation loader reconstructs model inputs in memory from the station
+CSVs using the original scaling rules and frozen forecast origins. See
+[data preparation and evaluation](docs/AUSTRALIA_DATA.md) and
+[data licensing and citations](datasets/DATA_LICENSE.md).
+
+### 3.1 Download and verify the benchmark data
+
+Run these commands from the repository root to download, verify and extract
+the Australian data into `datasets/australia/`:
+
+```bash
+curl -fLO https://github.com/zzrsheep/PVFM/releases/download/australia-data-v1/pvfm-australia-11-stations-v1.tar.gz
+curl -fLO https://github.com/zzrsheep/PVFM/releases/download/australia-data-v1/pvfm-australia-11-stations-v1.tar.gz.sha256
+sha256sum -c pvfm-australia-11-stations-v1.tar.gz.sha256
+tar -xzf pvfm-australia-11-stations-v1.tar.gz
+python verify.py
+```
+
+The [release page](https://github.com/zzrsheep/PVFM/releases/tag/australia-data-v1)
+also provides both downloads. To verify a code-only checkout, use
+`python verify.py --allow-missing-assets`. For the test suite, install
+`requirements-test.txt` and run `python -m pytest -q`.
+
+### 3.2 Evaluate PVFM
+
+With the Australian CSV data restored, evaluate the two checkpoints using the
+same frozen Australian test windows:
 
 ```bash
 # All 11 Australian unseen targets, all five tasks.
@@ -74,27 +133,26 @@ overwritten. Point forecasts use q50. AQL and CRPS are rescored on the shared
 | `15min_C64_H16` | 15-minute | 64 | 16 | 16h → 4h |
 | `15min_C96_H24` | 15-minute | 96 | 24 | 24h → 6h |
 
-## Train and resume
+For the Australia holdout checkpoint, CSV-based evaluation matched the
+archived metrics across all 55 station/task cells (65,419 forecast windows),
+with a maximum absolute metric difference of 6.8e-8 on CPU.
+The following regional averages provide a reference for checking your run.
 
-```bash
-# Two synthetic optimization steps; no test data or pretrained weights used.
-python train.py --synthetic --device cpu --stop-after 2 \
-  --output outputs/train_smoke
-python train.py --synthetic --device cpu --stop-after 4 \
-  --resume outputs/train_smoke/step_000002.pt \
-  --output outputs/train_smoke_resume
+| Resolution | Horizon | R² | MAE | CRPS |
+|---|---:|---:|---:|---:|
+| 1h | 6h | 0.668924 | 0.092909 | 0.072907 |
+| 1h | 24h | 0.680585 | 0.090132 | 0.067887 |
+| 1h | 168h | 0.695297 | 0.088690 | 0.065354 |
+| 15min | 4h | 0.622329 | 0.098699 | 0.077810 |
+| 15min | 6h | 0.669320 | 0.091239 | 0.069097 |
 
-# For a separately provided, authorized pretraining corpus:
-python train.py --data-config configs/my_data.json --prepare-only
-torchrun --standalone --nproc_per_node=4 train.py \
-  --data-config configs/my_data.json --output outputs/pretrain
-```
+Source: [reference metrics](reference/australia_holdout/common_q9_task_metrics.csv),
+[CSV evaluation verification](verification/australia_csv_parity.json).
 
-Create `configs/my_data.json` from `configs/external_data.example.json` with
-your own data locations. Pool preparation is CPU-only. The supplied inference
-checkpoints cannot resume optimizer state. See [training](docs/TRAINING.md).
+### 3.3 Retrain full-shot baselines
 
-## Full-shot and external baselines
+Restore the Australian station-level raw data before running the audit or
+training commands.
 
 ```bash
 python -m pip install -r requirements-baselines.txt
@@ -114,29 +172,33 @@ python baselines/run.py --model iTransformer --mode time_concat \
   --execute --output outputs/baseline_train
 ```
 
-The catalog has 2,500 station/task/seed jobs; missing archived seed coverage
-is recorded in `baselines/coverage.csv`, not filled with invented numbers.
-Configurations are organized under `baselines/configs/` by model variant,
-task, station and seed; archived reference scores are consolidated in
-`baselines/reference_metrics.csv`. New run outputs follow that same readable
-hierarchy. All original training options and reference metric values are retained.
-Historical retraining checks are in `reference/baseline_reproduction/`:
-three tested model/task groups matched exactly; native 15-minute iTransformer
-4h retraining was close but not bitwise-identical. These checks do not establish
-full retraining parity for every model and seed.
+The catalog has 2,500 station/task/seed jobs. See
+[`baselines/coverage.csv`](baselines/coverage.csv) for available seed coverage
+and [`baselines/reference_metrics.csv`](baselines/reference_metrics.csv) for
+archived scores. Configurations and new run outputs are organized by model
+variant, task, station and seed.
+Historical retraining checks cover 44 runs (four model/task groups of 11
+stations, seed 2021). Three groups matched their archived scores exactly;
+the 15-minute iTransformer 4h group's regional MAE changed by -0.36%.
+See [baseline reproduction comparisons](reference/baseline_reproduction/regional_comparison.csv)
+and [full experiment commands](docs/BASELINES.md).
 
-Baseline implementations live in **one** `baselines/engine/` tree. Only genuine
-experiment-version differences are stored in `baselines/compat/` (four files).
-The runner creates a disposable merged engine in the new output directory;
-it does not modify the shared source or silently substitute a newer protocol.
-All six external TSFM adapters are retained; their weights and model-specific
-environments must be obtained separately. See [baseline instructions](docs/BASELINES.md).
+The baseline runner combines `baselines/engine/` with the archived protocol
+overrides in `baselines/compat/` for each job.
+
+### 3.4 Evaluate external foundation models
+
+The six adapters are in `baselines/external/`. Each requires its own runtime
+environment, upstream checkpoint and the matching frozen Australian evaluation
+data derived from the same station CSVs. See
+[external-model setup and commands](docs/BASELINES.md#external-tsfms).
 
 ## Source map
 
 | File | Responsibility |
 |---|---|
 | `pvfm/model.py` | Complete published forward path and Q11 reconstruction |
+| `pvfm/inference.py` | User CSV input preparation and forecasting |
 | `pvfm/blocks.py` | Factorized historical encoder and PV←NWP decoder |
 | `pvfm/layers.py` | Patch/solar/position embeddings, RoPE and attention |
 | `pvfm/loss.py` | Training loss |
@@ -147,10 +209,9 @@ environments must be obtained separately. See [baseline instructions](docs/BASEL
 | `pvfm/data/temporal_quality_index.py` | Fast legal-window queries |
 | `train.py`, `evaluate.py`, `evaluate_australia.py` | Entry points |
 
-The [model card](docs/MODEL_CARD.md) explicitly documents learned absolute
-positions, eight-dimensional site/window conditioning, both decoder FFN
-updates and the final refinement block. These are active parts of the model,
-not experimental branches. [Data](docs/DATA_CARD.md), [metrics](docs/METRICS.md)
-and [licensing](LICENSE_NOTICE.md) describe scope and limitations. Third-party
-attribution and licenses are preserved; project/data redistribution rights
-still require the authors' confirmation before publication.
+See the [model card](docs/MODEL_CARD.md), [data card](docs/DATA_CARD.md),
+[metric definitions](docs/METRICS.md) and [licensing notices](LICENSE_NOTICE.md)
+for technical details and redistribution terms. The model configurations,
+training implementation and [training documentation](docs/TRAINING.md) are
+provided for inspecting the method, including its multi-resolution sampling
+and preprocessing conventions.

@@ -116,9 +116,9 @@ released models. Upstream mathematical model operations are unchanged.
 
 ## External TSFMs
 
-Frozen-array evaluation additionally requires the prepared Australian NPZ
-assets, which are not included in the current distribution. Raw CSV full-shot
-training is unaffected. See `docs/AUSTRALIA_DATA.md`.
+External-model evaluation uses the Australian CSV bundle and frozen forecast
+origins through the same preprocessing loader as PVFM evaluation. See
+`docs/AUSTRALIA_DATA.md`.
 
 `baselines/external/evaluate.py` uses mechanically extracted original adapters;
 upstream model implementations and weights come from their respective public

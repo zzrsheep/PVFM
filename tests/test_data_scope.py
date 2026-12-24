@@ -14,16 +14,18 @@ from pvfm.training_data import read_data_config
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_prepared_array_error_is_explicit(tmp_path, monkeypatch):
+def test_missing_csv_error_is_explicit(tmp_path, monkeypatch):
+    row = australia.records("pvfm")[0]
     monkeypatch.setattr(australia, "ROOT", tmp_path)
-    with pytest.raises(FileNotFoundError, match="not distributed"):
-        australia.load({"file": "missing.npz"})
+    with pytest.raises(FileNotFoundError, match="station CSV assets"):
+        australia.load(row)
 
 
-def test_missing_arrays_fail_before_weights_and_output(tmp_path, monkeypatch):
+def test_missing_csvs_fail_before_weights_and_output(tmp_path, monkeypatch):
+    row = australia.records("pvfm")[0]
     monkeypatch.setattr(australia, "ROOT", tmp_path)
     monkeypatch.setattr(
-        evaluate_australia, "records", lambda *args, **kwargs: [{"file": "missing.npz"}]
+        evaluate_australia, "records", lambda *args, **kwargs: [row]
     )
 
     def forbidden(*args, **kwargs):
@@ -45,7 +47,15 @@ def test_assets_manifest_only_lists_distributed_files():
     assets = json.loads((ROOT / "ASSETS.json").read_text())["assets"]
     for row in assets:
         assert not row["file"].startswith("example_data/")
-        assert (ROOT / row["file"]).is_file(), row["file"]
+        if not row["file"].startswith("datasets/australia/"):
+            assert (ROOT / row["file"]).is_file(), row["file"]
+
+
+def test_raw_data_asset_files(raw_data_assets):
+    assets = json.loads((ROOT / "ASSETS.json").read_text())["assets"]
+    for row in assets:
+        if row["file"].startswith("datasets/australia/"):
+            assert (ROOT / row["file"]).is_file(), row["file"]
 
 
 def test_pretraining_excludes_australian_targets_without_demo_files(tmp_path):
