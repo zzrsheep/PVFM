@@ -1,0 +1,20 @@
+# Local experiments and downloaded data
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipc/
+.venv/
+.env
+.env.*
+outputs/
+dist/
+_build/
+validation/runs/
+checkpoints/*.pt
+checkpoints/*.pth
+!checkpoints/pvfm.pt
+!checkpoints/pvfm_holdout.pt
+datasets/australia/
+datasets/australia_evaluation/*.npz
+provenance/
+verification/

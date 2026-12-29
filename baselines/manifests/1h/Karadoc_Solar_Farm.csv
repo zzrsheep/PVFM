@@ -1,0 +1,2 @@
+region,source_region,station_id,station_name,station_dir,pv_file,time_col,target_col,granularity,lat,lon
+Australia,Australia,电站0-0053,Karadoc Solar Farm,1_centralized/Australia/电站0-0053__Karadoc_Solar_Farm,pv_semantic_repaired_1h.csv,datetime,power,1h,-34.4145,142.2524

@@ -1,0 +1,2 @@
+region,source_region,station_id,station_name,station_dir,pv_file,time_col,target_col,granularity,lat,lon
+Australia,Australia,电站0-0073,Mugga Lane Solar Park,1_centralized/Australia/电站0-0073__Mugga_Lane_Solar_Park,pv_native15min_nanpad.csv,datetime,power,15min,-35.3981,149.1494

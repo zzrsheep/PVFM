@@ -1,0 +1,39 @@
+{
+  "tasks": {
+    "1h_short_6h": {
+      "resolution": "1h"
+    },
+    "1h_dayahead_24h": {
+      "resolution": "1h"
+    },
+    "1h_week_168h": {
+      "resolution": "1h"
+    },
+    "15min_short_4h": {
+      "resolution": "15min",
+      "eval_windows": "15min_C64_H16"
+    },
+    "15min_short_6h": {
+      "resolution": "15min",
+      "eval_windows": "15min_C96_H24"
+    }
+  },
+  "resolutions": {
+    "1h": {
+      "freq": "h",
+      "data_file_name": "pv_semantic_repaired_1h.csv",
+      "des": "aligned_qc_caponly_1h",
+      "eval_sample_stride": 6,
+      "history_covariate_file_name": "open_meteo_weather.csv",
+      "future_covariate_file_name": "future_nwp_1h_linear.csv"
+    },
+    "15min": {
+      "freq": "t",
+      "data_file_name": "pv_native15min_nanpad.csv",
+      "des": "aligned_qc_caponly_15min_nanpad",
+      "eval_sample_stride": 4,
+      "history_covariate_file_name": "open_meteo_weather_15min_nanpad.csv",
+      "future_covariate_file_name": "future_nwp_1h_linear_15min_nanpad.csv"
+    }
+  }
+}

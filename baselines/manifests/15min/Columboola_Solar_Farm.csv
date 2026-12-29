@@ -1,0 +1,2 @@
+region,source_region,station_id,station_name,station_dir,pv_file,time_col,target_col,granularity,lat,lon
+Australia,Australia,电站0-0031,Columboola Solar Farm,1_centralized/Australia/电站0-0031__Columboola_Solar_Farm,pv_native15min_nanpad.csv,datetime,power,15min,-26.634512,150.324488

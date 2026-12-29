@@ -1,0 +1,224 @@
+{
+  "Cross_Unet": {
+    "variants": {
+      "Cross_Unet": "cross_unet_nwp_direct"
+    },
+    "options": {
+      "e_layers": 3,
+      "factor": 10,
+      "d_model": 192,
+      "d_ff": 384,
+      "n_heads": 4,
+      "dropout": 0.1,
+      "seg_len": 12,
+      "usenonlinearproject": "True"
+    },
+    "overrides": {
+      "1h_dayahead_24h": {
+        "seg_len": 24
+      },
+      "1h_week_168h": {
+        "seg_len": 48
+      },
+      "15min_short_6h": {
+        "num_workers": 8
+      }
+    }
+  },
+  "Crossformer": {
+    "variants": {
+      "Crossformer_FC": "feature_concat",
+      "Crossformer_TC": "time_concat"
+    },
+    "options": {
+      "d_model": 192,
+      "d_ff": 768,
+      "n_heads": 8,
+      "e_layers": 2
+    },
+    "use_default_seed_for": [
+      "1h_dayahead_24h",
+      "1h_week_168h"
+    ]
+  },
+  "DAGWrapper": {
+    "variants": {
+      "DAG": "dag_external_direct"
+    },
+    "options": {
+      "d_model": 64,
+      "d_ff": 256,
+      "n_heads": 4,
+      "e_layers": 1,
+      "patch_len": 48,
+      "stride": 48,
+      "factor": 1
+    },
+    "overrides": {
+      "15min": {
+        "patch_len": 16,
+        "stride": 16
+      }
+    },
+    "use_default_seed_for": [
+      "1h_dayahead_24h"
+    ]
+  },
+  "FusionSFNoSpatial": {
+    "variants": {
+      "FusionSF_no_spatial": "none"
+    },
+    "options": {
+      "fusionsf_ctx_source": "zeros",
+      "fusionsf_dim": 64,
+      "fusionsf_depth": 4,
+      "fusionsf_heads": 4,
+      "fusionsf_dropout": 0.3,
+      "fusionsf_ff_mult": 4,
+      "embed": "fixed",
+      "fusionsf_nospatial_dim": 64,
+      "fusionsf_nospatial_depth": 4,
+      "fusionsf_nospatial_heads": 4,
+      "fusionsf_nospatial_dropout": 0.3,
+      "fusionsf_nospatial_mlp_ratio": 4,
+      "fusionsf_nospatial_dim_head": 64,
+      "fusionsf_nospatial_decoder_dim": 128,
+      "fusionsf_nospatial_decoder_depth": 4,
+      "fusionsf_nospatial_decoder_heads": 6,
+      "fusionsf_nospatial_decoder_dim_head": 128,
+      "fusionsf_nospatial_num_mlp_heads": 9,
+      "disable_fusionsf_vq_in_ts": true
+    },
+    "overrides": {
+      "15min": {
+        "num_workers": 8
+      },
+      "15min_short_6h": {
+        "d_model": 512,
+        "d_ff": 2048,
+        "n_heads": 8,
+        "e_layers": 2
+      }
+    }
+  },
+  "GCGNetWrapper": {
+    "variants": {
+      "GCGNet": "dag_external_direct"
+    },
+    "options": {
+      "d_model": 512,
+      "d_ff": 256,
+      "n_heads": 4,
+      "e_layers": 1,
+      "patch_len": 24,
+      "gcgnet_rank": 4
+    },
+    "overrides": {
+      "15min": {
+        "patch_len": 16
+      }
+    },
+    "use_default_seed_for": [
+      "1h_dayahead_24h"
+    ]
+  },
+  "LightTS": {
+    "variants": {
+      "LightTS_FC": "feature_concat",
+      "LightTS_TC": "time_concat"
+    },
+    "options": {
+      "d_model": 512,
+      "d_ff": 2048,
+      "n_heads": 8,
+      "e_layers": 2
+    },
+    "use_default_dimensions_for_hourly_2021": true,
+    "use_default_seed_for": [
+      "1h_dayahead_24h",
+      "1h_week_168h"
+    ]
+  },
+  "PatchTST": {
+    "variants": {
+      "PatchTST_FC": "feature_concat",
+      "PatchTST_TC": "time_concat"
+    },
+    "options": {
+      "d_model": 512,
+      "d_ff": 2048,
+      "n_heads": 8,
+      "e_layers": 2
+    }
+  },
+  "TiDEBenchmarkWrapper": {
+    "variants": {
+      "TiDE": "dag_external_direct"
+    },
+    "options": {
+      "d_model": 256,
+      "d_ff": 256,
+      "n_heads": 4,
+      "e_layers": 1,
+      "d_layers": 2
+    },
+    "use_default_seed_for": [
+      "1h_dayahead_24h"
+    ]
+  },
+  "TimeMixer": {
+    "variants": {
+      "TimeMixer_FC": "feature_concat",
+      "TimeMixer_TC": "time_concat"
+    },
+    "options": {
+      "down_sampling_layers": 1,
+      "down_sampling_window": 2,
+      "down_sampling_method": "avg",
+      "channel_independence": 0,
+      "d_model": 512,
+      "d_ff": 2048,
+      "n_heads": 8,
+      "e_layers": 2
+    },
+    "overrides": {
+      "15min": {
+        "down_sampling_layers": 2
+      }
+    },
+    "use_default_dimensions_for_hourly_2021": true
+  },
+  "TimeXerWrapper": {
+    "variants": {
+      "TimeXer": "dag_external_direct"
+    },
+    "options": {
+      "d_model": 256,
+      "d_ff": 512,
+      "n_heads": 8,
+      "e_layers": 1,
+      "patch_len": 16,
+      "factor": 3
+    },
+    "use_default_seed_for": [
+      "1h_dayahead_24h"
+    ]
+  },
+  "iTransformer": {
+    "variants": {
+      "iTransformer_FC": "feature_concat",
+      "iTransformer_TC": "time_concat"
+    },
+    "options": {
+      "d_model": 512,
+      "d_ff": 2048,
+      "n_heads": 8,
+      "e_layers": 2
+    },
+    "use_default_dimensions_for_hourly_2021": true,
+    "use_default_seed_for": [
+      "1h_dayahead_24h",
+      "1h_week_168h"
+    ]
+  }
+}

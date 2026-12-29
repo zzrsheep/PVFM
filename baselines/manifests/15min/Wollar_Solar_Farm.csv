@@ -1,0 +1,2 @@
+region,source_region,station_id,station_name,station_dir,pv_file,time_col,target_col,granularity,lat,lon
+Australia,Australia,电站0-0100,Wollar Solar Farm,1_centralized/Australia/电站0-0100__Wollar_Solar_Farm,pv_native15min_nanpad.csv,datetime,power,15min,-32.417481,149.935276
